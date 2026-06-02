@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FUFA 小警長大偵探 - 自訂卡通圖片版</title>
+    <style>
+        :root {
+            --primary: #1e3c72;
+            --secondary: #2a5298;
+            --accent: #f1c40f;
+            --bg: #eef2f7;
+            --text: #2f3640;
+        }
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Microsoft JhengHei', sans-serif;
+            background: #dcdde1;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text);
+            user-select: none;
+        }
+        .phone-container {
+            width: 100%;
+            max-width: 430px;
+            height: 840px;
+            background: #ffffff;
+            border: 4px solid #2f3640;
+            border-radius: 24px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: none;
+            flex-direction: column;
+            box-sizing: border-box;
+            padding: 15px;
+        }
+        .screen.active { display: flex; }
+
+        #welcome-screen {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        .police-img-large {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            border: 5px solid var(--accent);
+            background: white;
+            object-fit: contain;
+            margin-bottom: 20px;
+        }
+        .welcome-dialog {
+            background: rgba(255,255,255,0.15);
+            padding: 15px;
+            border-radius: 15px;
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .btn-main {
+            background: var(--accent);
+            color: #2f3640;
+            border: none;
+            padding: 12px 35px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #d4ac0d;
+        }
+        .btn-main:active { transform: translateY(4px); box-shadow: none; }
+
+        /* 遊戲主頁 */
+        .game-header {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            background: #eaf2ff;
+            padding: 12px;
+            border-radius: 14px;
+            border: 2px solid #b2bec3;
+        }
+        .police-avatar-mini {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 2px solid var(--primary);
+            background: white;
+            object-fit: contain;
+        }
+        .dialog-bubble {
+            background: white;
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 10px;
+            font-size: 13.5px;
+            line-height: 1.5;
+            flex-grow: 1;
+        }
+
+        .level-indicator {
+            text-align: center; font-size: 16px; font-weight: bold;
+            margin: 10px 0; color: var(--primary);
+            background: #ffeaa7; padding: 6px; border-radius: 8px;
+            border: 1px solid #fdcb6e;
+        }
+
+        /* 20位嫌疑人卡通卡片區 */
+        .suspects-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 4px;
+        }
+        .suspect-card {
+            background: #ffffff;
+            border: 3px solid #b2bec3;
+            border-radius: 16px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+            transition: all 0.15s;
+        }
+        .suspect-card.selected {
+            border-color: #e67e22;
+            background: #fff5eb;
+            box-shadow: 0 6px 12px rgba(230,126,34,0.2);
+            transform: translateY(-2px);
+        }
+        .suspect-id {
+            background: var(--primary); color: white;
+            padding: 2px 12px; border-radius: 12px;
+            font-size: 12px; font-weight: bold; margin-bottom: 8px;
+        }
+        
+        /* 讀取實體卡通圖片的樣式 */
+        .suspect-avatar-img {
+            width: 100px;
+            height: 100px;
+            object-fit: contain;
+            margin-bottom: 8px;
+            border-radius: 12px;
+            background: #f8f9fa;
+        }
+
+        .suspect-desc {
+            font-size: 12px;
+            color: #2f3640;
+            text-align: center;
+            line-height: 1.5;
+            margin-top: 6px;
+            font-weight: bold;
+            border-top: 1px dashed #dfe4ea;
+            width: 100%;
+            padding-top: 6px;
+        }
+
+        .game-footer { padding: 10px 0; text-align: center; }
+
+        /* 反饋彈窗 */
+        .feedback-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); z-index: 100;
+            display: none; justify-content: center; align-items: center; padding: 20px;
+        }
+        .feedback-box {
+            background: white; border-radius: 20px; padding: 25px; text-align: center; width: 85%;
+            border: 3px solid var(--primary);
+        }
+        .feedback-icon { font-size: 60px; margin-bottom: 10px; }
+        .feedback-text { font-size: 16px; line-height: 1.6; margin-bottom: 20px; font-weight: bold; }
+
+        /* 證書頁面 */
+        #cert-screen { background: #192a56; color: white; align-items: center; justify-content: space-between; }
+        .cert-container {
+            background: #fffdf2; color: #2f3640; width: 100%; border: 8px double #d4ac0d;
+            border-radius: 12px; padding: 25px 15px; box-sizing: border-box; text-align: center; margin-top: 10px;
+        }
+        .cert-title { font-size: 24px; color: #b71540; font-weight: bold; margin-bottom: 5px; }
+        .cert-sub { font-size: 11px; letter-spacing: 1px; color: #7f8c8d; margin-bottom: 15px; }
+        .cert-body { font-size: 14px; line-height: 1.8; margin-bottom: 20px; }
+        .cert-body strong { color: #1e3c72; font-size: 18px; border-bottom: 2px solid #2a5298; }
+        .cert-trophy { font-size: 50px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="phone-container">
+
+    <div id="welcome-screen" class="screen active">
+        <img class="police-img-large" src="character.png" alt="FUFA警官阿占">
+        <h2>FUFA 小警長大偵探</h2>
+        <div class="welcome-dialog">
+            「各位小實習警長你哋好！我係 FUFA 警官阿占👮‍♂️，小鎮連續發生幾單小案件，麻煩大家跟住線索，幫我搵出匿埋嘅壞人，成功破案就可以領取專屬小警長證書啦！」
+        </div>
+        <button class="btn-main" onclick="startGame()">即刻出任警務</button>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="game-header">
+            <img class="police-avatar-mini" src="character.png">
+            <div class="dialog-bubble" id="case-clue">線索載入中...</div>
+        </div>
+
+        <div class="level-indicator" id="level-title">正在載入關卡...</div>
+
+        <div class="suspects-container" id="suspects-grid">
+            </div>
+
+        <div class="game-footer">
+            <button class="btn-main" style="width: 100%;" onclick="submitAnswer()">確定捉拿此嫌疑人</button>
+        </div>
+    </div>
+
+    <div id="cert-screen" class="screen">
+        <div style="text-align: center; margin-top: 10px;">
+            <p style="font-size: 16px; margin: 0;">🎉 恭喜破案！ 🎉</p>
+            <span style="color:#f1c40f; font-size:14px;">正式成為 FUFA 認證小警長！</span>
+        </div>
+
+        <div class="cert-container">
+            <div class="cert-title">小警長特許證書</div>
+            <div class="cert-sub">FUFA JUNIOR SHERIFF CERTIFICATE</div>
+            <div class="cert-trophy">🏆</div>
+            <div class="cert-body">
+                茲證明 <strong>優秀小實習生</strong><br>
+                喺本次智力破案任務中表現出色，成功協助 FUFA 警官阿占偵破五大鎮內奇案，特發此證，以資鼓勵！
+            </div>
+            <div class="cert-footer-info">
+                <div>發證官：警官阿占 👮‍♂️</div>
+                <div>發證單位：FUFA 警局</div>
+            </div>
+        </div>
+        <p style="font-size: 11px; color: #f1c40f; text-align: center; margin: 5px 0;">💡 提示：可直接截圖保存電子證書</p>
+        <button class="btn-main" style="margin-bottom: 10px; background:#e74c3c; color:white; box-shadow:0 5px 0 #c0392b;" onclick="restartGame()">重新玩過</button>
+    </div>
+
+    <div class="feedback-overlay" id="feedback-pop">
+        <div class="feedback-box">
+            <div class="feedback-icon" id="pop-icon"></div>
+            <div class="feedback-text" id="pop-text">反饋文字</div>
+            <button class="btn-main" id="pop-btn" onclick="closeFeedback()">繼續</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // 完美的 5 關卡數據：圖片路徑完全指向你本地的實體圖片檔案
+    const gameLevels = [
+        {
+            title: "第 1 關｜糖果失竊案",
+            clue: "鋪頭啲糖果唔見咗！線索：壞人短頭髮、着紅色波鞋、冇戴帽，唔鍾意食青菜！",
+            ans: 1, // B
+            suspects: [
+                { id: "A", img: "1-A.png", desc: "A：長髮戴帽藍鞋" },
+                { id: "B", img: "1-B.png", desc: "B：短髮紅鞋無帽" },
+                { id: "C", img: "1-C.png", desc: "C：短髮拖鞋頭箍" },
+                { id: "D", img: "1-D.png", desc: "D：長髮紅鞋冷帽" }
+            ]
+        },
+        {
+            title: "第 2 關｜積木損毀案",
+            clue: "遊樂場積木整爛咗！線索：壞人係男仔、着黃色衫、手拎小錘仔！",
+            ans: 2, // C
+            suspects: [
+                { id: "A", img: "2-A.png", desc: "A：黃衫女拎書" },
+                { id: "B", img: "2-B.png", desc: "B：藍衫男拎波" },
+                { id: "C", img: "2-C.png", desc: "C：黃衫男握錘" },
+                { id: "D", img: "2-D.png", desc: "D：綠衫女拎蠟筆" }
+            ]
+        },
+        {
+            title: "第 3 關｜花圃摘花案",
+            clue: "公園花仔被摘走！線索：綁辮女仔、褲腳沾泥、揹細書包！",
+            ans: 1, // B
+            suspects: [
+                { id: "A", img: "3-A.png", desc: "A：短髮乾褲男" },
+                { id: "B", img: "3-B.png", desc: "B：辮子沾泥揹包" },
+                { id: "C", img: "3-C.png", desc: "C：短髮女冇書包" },
+                { id: "D", img: "3-D.png", desc: "D：雨靴男拎水壺" }
+            ]
+        },
+        {
+            title: "第 4 關｜CAFÉ 餅乾失蹤",
+            clue: "咖啡廳餅乾唔見！線索：細粒細個、戴圍裙、袖口有朱古力污跡！",
+            ans: 1, // B
+            suspects: [
+                { id: "A", img: "4-A.png", desc: "A：高個乾淨圍裙" },
+                { id: "B", img: "4-B.png", desc: "B：矮個圍裙沾朱古力" },
+                { id: "C", img: "4-C.png", desc: "C：高身冇圍裙" },
+                { id: "D", img: "4-D.png", desc: "D：矮個雙手乾淨" }
+            ]
+        },
+        {
+            title: "第 5 關｜玩具車盜竊",
+            clue: "玩具車被偷走！三條線索：唔戴眼鏡、深藍色上衣、口袋露出半架車仔！",
+            ans: 2, // C
+            suspects: [
+                { id: "A", img: "5-A.png", desc: "A：戴眼鏡藍衫空袋" },
+                { id: "B", img: "5-B.png", desc: "B：冇眼鏡白衫有車" },
+                { id: "C", img: "5-C.png", desc: "C：無眼鏡深藍衫露車" },
+                { id: "D", img: "5-D.png", desc: "D：戴眼鏡紅衫空袋" }
+            ]
+        }
+    ];
+
+    let currentLvl = 0;
+    let selectedIdx = -1;
+    let popStatus = false;
+
+    function startGame() {
+        document.getElementById('welcome-screen').classList.remove('active');
+        document.getElementById('game-screen').classList.add('active');
+        renderLevel();
+    }
+
+    function renderLevel() {
+        selectedIdx = -1;
+        const data = gameLevels[currentLvl];
+        
+        document.getElementById('level-title').innerText = data.title;
+        document.getElementById('case-clue').innerHTML = `<b>阿占警官👮‍♂️：</b>${data.clue}`;
+
+        const grid = document.getElementById('suspects-grid');
+        grid.innerHTML = '';
+        
+        data.suspects.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = 'suspect-card';
+            card.onclick = () => {
+                selectedIdx = index;
+                document.querySelectorAll('.suspect-card').forEach((c, i) => {
+                    c.classList.toggle('selected', i === index);
+                });
+            };
+
+            card.innerHTML = `
+                <div class="suspect-id">嫌疑人 ${item.id}</div>
+                <img class="suspect-avatar-img" src="${item.img}" alt="嫌疑人頭像">
+                <div class="suspect-desc">${item.desc}</div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function submitAnswer() {
+        if (selectedIdx === -1) {
+            alert("小警長，請先喺下面選取一個嫌疑人！");
+            return;
+        }
+
+        const lvlData = gameLevels[currentLvl];
+        const pop = document.getElementById('feedback-pop');
+        const popIcon = document.getElementById('pop-icon');
+        const popText = document.getElementById('pop-text');
+
+        if (selectedIdx === lvlData.ans) {
+            popStatus = true;
+            popIcon.innerText = "👍🤩";
+            popText.innerText = "犀利！成功捉到犯人，下一單案件繼續！🎉";
+        } else {
+            popStatus = false;
+            popIcon.innerText = "🤷‍♂️🧐";
+            popText.innerText = "唔岩喎，再細心睇一次線索啦😯，重新揀過！";
+        }
+        pop.style.display = 'flex';
+    }
+
+    function closeFeedback() {
+        document.getElementById('feedback-pop').style.display = 'none';
+        if (popStatus) {
+            currentLvl++;
+            if (currentLvl < gameLevels.length) {
+                renderLevel();
+            } else {
+                document.getElementById('game-screen').classList.remove('active');
+                document.getElementById('cert-screen').classList.add('active');
+            }
+        }
+    }
+
+    function restartGame() {
+        currentLvl = 0;
+        document.getElementById('cert-screen').classList.remove('active');
+        document.getElementById('welcome-screen').classList.add('active');
+    }
+</script>
+
+</body>
+</html>
